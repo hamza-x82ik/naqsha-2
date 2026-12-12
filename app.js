@@ -1946,7 +1946,7 @@ function drawFloorPlan(ctx, cw, ch, opts) {
   const W = layout.plot.width_ft, L = layout.plot.length_ft;
   const flagged = state.validation ? state.validation.flagged : new Set();
   const showFurniture = state.view.furniture;
-  let top = 12;
+  let top = opts.forExport ? 12 : 44; // on screen, leave room for the source badge
 
   if (opts.forExport) {
     ctx.fillStyle = '#173F35';
