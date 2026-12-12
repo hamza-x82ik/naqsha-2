@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="naqshaLogoTitle">
+  <title id="naqshaLogoTitle">Naqsha logo — a house outline containing a floor plan</title>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1c3a2a"/>
+  <!-- Roof -->
+  <path d="M12 29 L32 13 L52 29" fill="none" stroke="#fbfaf5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- House body as a floor plan -->
+  <rect x="17" y="28" width="30" height="23" rx="1.5" fill="#2f855a" stroke="#fbfaf5" stroke-width="3"/>
+  <!-- Interior walls -->
+  <path d="M32 28 V40 M17 40 H27 M37 40 H47 M32 44 V51" stroke="#fbfaf5" stroke-width="2" stroke-linecap="round"/>
+  <!-- Rooms tinted with sage accents -->
+  <rect x="34" y="30" width="11" height="8" fill="#a3b18a" opacity="0.85"/>
+  <rect x="19" y="42" width="11" height="7" fill="#a3b18a" opacity="0.6"/>
+  <!-- Front door gap -->
+  <path d="M30 51 H34" stroke="#2f855a" stroke-width="3.2"/>
+</svg>
