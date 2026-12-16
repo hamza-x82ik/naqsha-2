@@ -44,6 +44,7 @@ p { margin: 0; }
 a { color: var(--forest-2); }
 button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
+.icon-defs { position: absolute; }
 :focus-visible { outline: 3px solid var(--sand); outline-offset: 2px; }
 
 .sr-only {
@@ -249,7 +250,7 @@ textarea { resize: vertical; min-height: 92px; }
   padding: 7px 14px; border: 0; border-radius: 8px; background: transparent;
   font-weight: 650; color: var(--muted); cursor: pointer; white-space: nowrap;
 }
-.tab:hover:not(:disabled) { color: var(--forest); }
+.tab:hover:not(:disabled):not(.active) { color: var(--forest); }
 .tab.active { background: var(--forest); color: var(--ivory); box-shadow: var(--shadow); }
 .tab:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -387,9 +388,12 @@ kbd {
 
 /* ---------- Modal ---------- */
 .modal {
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px;
+  position: fixed; inset: 0; z-index: 100; place-items: center; padding: 16px;
+  width: 100%; height: 100%; max-width: none; max-height: none; border: 0; color: inherit;
   background: rgba(23, 42, 37, 0.55);
 }
+.modal[open] { display: grid; }
+.modal::backdrop { background: none; }
 .modal-card {
   width: min(540px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
   background: var(--white); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-lg);
@@ -405,6 +409,13 @@ kbd {
   margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm);
   background: var(--warn-soft); color: #6e4306; font-size: 0.82rem; border: 1px solid #f0d9ae;
 }
+
+.review-list { margin: 4px 0 12px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.88rem; }
+.review-list li { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.review-removed li, .review-issues li { background: #fdeceb; border-color: #f2c4c1; }
+.review-added li { background: #e8f3ec; border-color: #bfdcc9; }
+#reviewChanges h3 { margin-top: 12px; font-size: 0.95rem; color: var(--forest); }
+.review-actions { position: sticky; bottom: -18px; margin: 12px -20px -18px; padding: 12px 20px; background: var(--white); border-top: 1px solid var(--line); }
 
 /* ---------- Footer ---------- */
 .app-footer { padding: 14px 20px 22px; text-align: center; font-size: 0.8rem; color: var(--muted); display: grid; gap: 4px; }

@@ -5,23 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Naqsha | نقشہ — AI-Powered Home Design for Everyone</title>
   <meta name="description" content="Naqsha: describe your home in English, Urdu or Roman Urdu and explore a furnished concept floor plan in 2D and 3D. AI concept only.">
-  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
 
-  <!-- Three.js pinned to ONE release (0.160.0) for both core and addons. -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-    }
-  }
-  </script>
 </head>
 <body>
 
   <!-- Small inline icon set (no external icon library). -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <svg class="icon-defs" width="0" height="0" aria-hidden="true">
     <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11a2 2 0 0 1 2 2v2h14v-2a2 2 0 1 1 2 2v3H3v-3a2 2 0 0 1 0-4zM6 18v2M18 18v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6M5.5 15a7 7 0 0 0 12.6 2M18.5 9A7 7 0 0 0 5.9 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -35,7 +26,7 @@
   <!-- ================= HEADER ================= -->
   <header class="app-header">
     <div class="brand">
-      <img src="assets/logo.svg" alt="Naqsha logo" class="brand-logo" width="38" height="38">
+      <img src="/assets/logo.svg" alt="Naqsha logo" class="brand-logo" width="38" height="38">
       <div class="brand-text">
         <h1 class="brand-name">Naqsha <span class="urdu" lang="ur" dir="rtl">نقشہ</span></h1>
         <p class="brand-tagline">Describe your home. Explore your future.</p>
@@ -223,7 +214,7 @@
         <div id="sourceBadge" class="source-badge">No layout yet</div>
 
         <div id="view2d" class="view" role="tabpanel" aria-labelledby="tab2d">
-          <canvas id="planCanvas" role="img" aria-label="2D concept floor plan. Click a room for details."></canvas>
+          <canvas id="planCanvas" role="img" tabindex="0" aria-label="2D concept floor plan. Click a room, or use the arrow keys, for details."></canvas>
         </div>
 
         <div id="view3d" class="view" role="tabpanel" aria-labelledby="tab3d" hidden>
@@ -325,8 +316,8 @@
   </main>
 
   <!-- ================= SETTINGS MODAL ================= -->
-  <div id="settingsModal" class="modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <dialog id="settingsModal" class="modal" aria-labelledby="settingsTitle">
+    <div class="modal-card">
       <div class="modal-head">
         <h2 id="settingsTitle">Gemini API settings</h2>
         <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close settings" title="Close">✕</button>
@@ -354,7 +345,7 @@
         <label for="modelSelect">Preferred model</label>
         <div class="key-row">
           <select id="modelSelect">
-            <option value="">Automatic (gemini-flash-latest → gemini-2.5-flash)</option>
+            <option value="">Automatic (gemini-flash-latest → gemini-3.5-flash-lite)</option>
           </select>
           <button id="findModelsBtn" class="btn btn-small" type="button">Find Flash models</button>
         </div>
@@ -364,13 +355,27 @@
 
       <p class="warning-box">⚠ Browser key storage is for this local hackathon demo only — not production-grade secret management. A real product would keep the key on a secure server. Keys saved on localhost do not carry over to a deployed site. The key is sent only to Google’s Gemini API, in a request header.</p>
     </div>
-  </div>
+  </dialog>
+
+  <!-- ================= AI EDIT REVIEW ================= -->
+  <dialog id="reviewDialog" class="modal" aria-labelledby="reviewTitle" aria-describedby="reviewIntro">
+    <div class="modal-card">
+      <div class="modal-head"><h2 id="reviewTitle">Review the proposed changes</h2></div>
+      <p id="reviewIntro">Nothing has been changed yet. The AI may have changed more than you asked for, so please check the full list.</p>
+      <div id="reviewChanges"></div>
+      <p id="reviewUnchanged" class="hint"></p>
+      <div class="btn-row review-actions">
+        <button id="reviewApplyBtn" class="btn btn-primary" type="button">Apply changes</button>
+        <button id="reviewKeepBtn" class="btn btn-secondary" type="button">Keep current design</button>
+      </div>
+    </div>
+  </dialog>
 
   <footer class="app-footer">
     <p><strong>AI concept only — not an architect-approved or structural design.</strong> Built for NETRONiX @ GIKI — “AI for the Next Billion”. No accounts, tracking or analytics.</p>
     <p>3D by Three.js (MIT). Layouts by Google Gemini API when a key is configured. Furniture and finishes are illustrative.</p>
   </footer>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

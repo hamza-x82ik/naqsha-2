@@ -1,6 +1,6 @@
 # Note: .gitignore only stops untracked files from being committed.
 # It does NOT protect secrets hardcoded into tracked source files.
-# Never paste an API key into index.html, app.js or any other file.
+# Never paste an API key into index.html, src/ or any other file.
 .env
 .env.*
 *.log
@@ -8,3 +8,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Build and test output
+dist/
+test-results/
+playwright-report/

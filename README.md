@@ -17,7 +17,8 @@
 
 - **Event:** NETRONiX @ GIKI (we are participants; this project is not affiliated with or endorsed by GIKI)
 - **Theme:** AI for the Next Billion
-- **Built:** during the hackathon, as a static web app with no build step
+- **Built:** during the hackathon, as a static web app with no build step. That version is Git commit `7f080dd`
+- **Since then:** the code is split into modules and has a build step and automated tests. See [`development/`](development/)
 
 ## Problem statement
 
@@ -59,9 +60,9 @@ Naqsha does **not** replace architects, engineers or building authorities. It he
 |---|---|
 | Plot input | 5 marla / 10 marla / 1 kanal *example* presets, editable width & length, 10–150 ft validation, live plot area |
 | Requirements | Free text in English, Urdu script, Roman Urdu or mixed; automatic text direction; 1000-char limit; 4 example chips (no API call on click) |
-| AI generation | Google Gemini REST API (`generateContent`) with system instruction, JSON response schema, temperature 0.3, 120 s timeout, cancel, elapsed timer, model fallback, detailed but key-free error diagnostics |
+| AI generation | Google Gemini REST API (`generateContent`) with system instruction, JSON response schema, 120 s timeout, cancel, elapsed timer, model fallback, detailed but key-free error diagnostics |
 | Validation | `validateLayout()` — plot preservation, types, numeric checks, trimming, door checks, overlap detection, size advisories, front-placement check, door-access & reachability check |
-| AI repair | At most one automatic repair request when Gemini returns overlapping rooms; it is announced in the UI; original problems stay visible if it fails |
+| AI repair | At most one automatic repair request when Gemini returns overlapping rooms, for new designs and for edits; it is announced in the UI; original problems stay visible if it fails |
 | Sample mode | Hand-made 25 × 45 ft layout, labelled **“Sample layout — not AI-generated.”**, works with no key and no Gemini call |
 | 2D plan | High-DPI canvas; filled walls with thickness (same shared-wall builder as 3D); door swings; flooring hints; furniture symbols matching 3D; room names + sizes; legend; overall dimensions; scale bar; street + entry arrow; overlap hatching; selected-room highlight; click to select |
 | 3D model | Three.js scene; textured floors; 10 ft walls (0.75 ft thick) with merged shared walls; door openings, headers, frames, leaves and thresholds; boundary wall, gate pillars, sidewalk, street; floating name + size labels; orbit / pan / zoom; Reset View |
@@ -69,20 +70,21 @@ Naqsha does **not** replace architects, engineers or building authorities. It he
 | View options | Wall mode Full / Dollhouse (3.5 ft) / Floor only; furniture on/off; labels on/off; themes *Modern Pakistani / Minimal / Premium*; quality *Performance / Standard / High*; colour-coded floors; auto-rotate |
 | Guided tour | Overview → front entrance → each main room → overview, with Next / Previous / Auto-play / End |
 | Walkthrough | PointerLockControls, WASD/arrows + mouse, 70° FOV, eye height 5.5 ft, gate spawn, wall + furniture collision with wall sliding, room-name HUD, **R** to return to entrance, Esc to exit |
-| VR | “VR (experimental)” in View options, only shown when the browser reports `immersive-vr` support; untested on a headset by us |
-| AI editing | Edit box sends the current JSON + request; validated before replacing; one-level Undo; cancellable |
+| VR | “VR (experimental)” in View options, only shown when the browser reports `immersive-vr` support. **Not properly supported:** rooms would look about three times too large, and it is untested on a headset |
+| AI editing | Edit box sends the current JSON + request; the reply is validated, then **every added, removed and changed room is listed and nothing changes until you choose “Apply changes”**; one-level Undo; cancellable |
 | Cost | Optional rough estimate from **your own** PKR/sq ft rate (disabled when rooms overlap) |
 | Export | 2D plan PNG (title, source, legend, scale bar, disclaimer, furniture note) and layout JSON |
 | Area schedule | Clickable room table; plot / covered / open / unallocated area |
 
 ## Technology stack
 
-- HTML5, CSS3, vanilla JavaScript (ES modules) — no frameworks, no npm, no build step
-- [Three.js](https://threejs.org/) **0.160.0** from the jsDelivr CDN via an import map (core + `OrbitControls`, `PointerLockControls`, `VRButton`)
+- HTML5, CSS3, JavaScript and TypeScript modules — no UI framework
+- [Vite](https://vite.dev/) (local server and build), [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/) (automated tests)
+- [Three.js](https://threejs.org/) **0.160.0**, served with the app (core + `OrbitControls`, `PointerLockControls`, `VRButton`)
 - HTML Canvas API for the 2D plan and for procedural textures
-- Google Gemini REST API (default `gemini-flash-latest`, fallback `gemini-2.5-flash`, optional user-chosen Flash model)
+- Google Gemini REST API (default `gemini-flash-latest`, fallback `gemini-3.5-flash-lite`, optional user-chosen Flash model)
 - Browser `localStorage` (optional API-key and preferred-model persistence only)
-- VS Code Live Server for local hosting; any static host (e.g. Vercel) for deployment
+- Any static host (e.g. Vercel) for the built site
 
 ## Architecture
 
@@ -111,36 +113,53 @@ User requirements → Gemini REST API → Structured JSON → Geometry validatio
 Files:
 
 ```text
-Naqsha/
-├── index.html      page structure, import map, icons, settings modal
+naqsha/
+├── index.html      page structure, icons, settings and review windows
 ├── style.css       palette, layout, responsive rules
-├── app.js          all logic, in 23 commented sections
-├── README.md
-├── .gitignore
-└── assets/
-    ├── logo.svg
-    └── submission.md   Devpost text, demo scripts, judge Q&A, test checklist
+├── src/
+│   ├── model/      shared types and the built-in sample
+│   ├── geometry/   walls, doors, gate, areas
+│   ├── rules/      layout validation and before/after comparison
+│   ├── furniture/  furniture placement rules
+│   ├── ai/         provider interface, Gemini client, prompts
+│   ├── render2d/   2D plan
+│   ├── render3d/   3D model, views, tour, walkthrough
+│   ├── ui/         form, settings, results, export, edit review
+│   ├── app/        generate, edit, undo, apply a design
+│   └── main.js     start-up
+├── tests/          automated tests (see tests/README.md)
+├── development/    audit and phase reports
+└── assets/         logo, hackathon submission text
 ```
-
-`app.js` sections: 1 configuration · 2 state · 3 sample layout · 4 DOM references · 5 plot/form · 6 API key settings · 7 prompt + schema · 8 Gemini REST client, timer and cancellation · 9 validation · 10 areas + schedule · 11 furniture layout · 12 2D renderer · 13 Three.js init · 14 materials, themes, textures · 15 furniture factories · 16 scene construction · 17 view modes, camera, selection · 18 walkthrough · 19 guided tour · 20 VR · 21 AI editing + cost · 22 export · 23 events + init.
 
 ## Setup (Windows + VS Code + Chrome)
 
-1. Extract `Naqsha-v2.zip` (or clone the repository).
-2. Open the `Naqsha` folder in VS Code (**File → Open Folder…**).
-3. Install the **Live Server** extension (by Ritwick Dey) if you do not have it.
-4. Right-click `index.html` → **Open with Live Server**. Chrome opens at something like `http://127.0.0.1:5500/index.html`.
-5. An internet connection is required for the Three.js CDN and for Gemini. Offline use is **not** supported (the 2D plan of the sample still works if only the CDN fails).
+You need [Node.js](https://nodejs.org/) 22.12 or newer and Google Chrome.
 
-> Opening `index.html` directly as a `file://` URL is not recommended — ES modules and import maps work most reliably over `http://`.
+1. Open the project folder in VS Code (**File → Open Folder…**) and open a terminal (**Terminal → New Terminal**).
+2. Install the project's tools (first time only):
 
-## Deploying to Vercel (static)
+   ```powershell
+   npm ci
+   ```
 
-Naqsha is a plain static site — no build step, no server code.
+3. Start the app, then open <http://localhost:5173> in Chrome:
+
+   ```powershell
+   npm run dev
+   ```
+
+Press `Ctrl+C` in the terminal to stop it. Live Server and opening `index.html` directly no longer work, because the code now needs Vite.
+
+The internet is needed only for Gemini. The sample works offline.
+
+## Deploying to Vercel
+
+Naqsha is built into a static site in `dist/`. There is no server code. `vercel.json` holds the settings.
 
 1. Push the folder to a GitHub repository (without any key — there is none in the code).
 2. In Vercel: **Add New → Project**, import the repository.
-3. Framework preset: **Other**. Build command: *none*. Output directory: the folder containing `index.html` (repository root if `index.html` is at the root).
+3. Keep the settings Vercel reads from `vercel.json`: framework **Vite**, build command `npm run build`, output directory `dist`.
 4. Deploy. Open the deployed URL and add your key in **Settings**.
 
 Important:
@@ -165,10 +184,10 @@ Notes:
 
 ### Timeout, cancel and model choice
 
-- **Timeout location:** `app.js`, section 1 (Configuration): `const API_TIMEOUT_MS = 120000;` (2 minutes per request). Error messages compute the number of seconds from this constant.
+- **Timeout location:** `src/ai/gemini.ts`: `const API_TIMEOUT_MS = 120000;` (2 minutes per request). Error messages compute the number of seconds from this constant.
 - While generating, the sidebar shows a real elapsed timer (“Creating your home layout… 24s”) and a **Cancel generation** button. Cancelling aborts the request; a response that arrives late is ignored and never replaces your current design.
-- **Settings → Advanced: model choice** is optional. *Find Flash models* lists only Flash models your key can call (via ListModels). If the chosen model fails, Naqsha falls back to `gemini-flash-latest`, then `gemini-2.5-flash`. The model actually used is always shown. Faster models are **not** guaranteed to be faster for every request.
-- Thinking is reduced only where the model family supports it (`thinkingBudget: 0` for `gemini-2.5-flash*`, `thinkingLevel: "low"` for Gemini 3 Flash models); if a model rejects that setting, the request is retried once without it.
+- **Settings → Advanced: model choice** is optional. *Find Flash models* lists only Flash models your key can call (via ListModels). If the chosen model fails, Naqsha falls back to `gemini-flash-latest`, then `gemini-3.5-flash-lite`. The model actually used is always shown. Faster models are **not** guaranteed to be faster for every request.
+- Thinking is reduced only where the model family supports it (`thinkingLevel: "low"` for Gemini 3 and newer Flash models); if a model rejects that setting, the request is retried once without it.
 
 ## Sample mode
 
@@ -266,7 +285,8 @@ Gemini must return exactly this structure, and the whole app uses it as its sing
 
 - checks the response is an object with `plot` and a `rooms` array;
 - **keeps the user's plot size** and warns if Gemini returned a different one;
-- checks names, allowed types (unknown → `other`, with a warning) and numeric fields;
+- checks names, allowed types (unknown → `other`, with a warning) and numeric fields (numbers written as text are converted, with a warning);
+- rounds room **edges** to 0.01 ft and joins edges closer than 0.03 ft, so neighbours share one wall;
 - **rejects** rooms with non-numeric, zero/negative or fully-outside geometry (never invents replacements);
 - **trims** partially outside rooms to the plot, with a warning;
 - validates door walls and clamps impossible offsets, with a warning;
@@ -299,12 +319,12 @@ Validation covers **basic rectangular geometry only** — not structure, ventila
 
 - Single-storey, axis-aligned rectangular rooms only; one door per room in the schema; no windows or stairs.
 - Gemini can still produce awkward or overlapping layouts; validation flags but cannot guarantee good design. Generation can take tens of seconds.
-- Circulation is simplified; corridors are not fully enclosed.
+- Circulation is simplified.
 - Furniture is rule-based and simple: some rooms (very small, many doors) get few or no items; it is not an interior design.
 - Door leaves are static (always shown open); no day/night lighting; themes are visual only.
 - Collision is basic (boxes); the guided tour shows rooms from above (dollhouse) rather than walking a path.
-- VR is experimental and untested on a headset by us; Walk Inside needs a mouse (no touch walking).
-- Requires internet (CDN + Gemini). Model names and API fields may change over time.
+- VR is not properly supported (wrong scale, untested on a headset); Walk Inside needs a mouse (no touch walking).
+- AI features require internet. Model names and API fields may change over time.
 - Not fully accessibility-audited; the 3D view relies on a capable GPU (use the *Performance* quality preset on slow devices).
 
 ## Future improvements
@@ -318,7 +338,13 @@ Validation covers **basic rectangular geometry only** — not structure, ventila
 
 ## Testing
 
-See [`assets/submission.md`](assets/submission.md) → **Testing** for what was verified with Node.js scripts while building (and what was not) and the checklist that must be run in a real browser.
+| Purpose | Command |
+|---|---|
+| Unit tests (seconds) | `npm test` |
+| Build the app and run the browser tests | `npm run test:browser` |
+| Everything | `npm run check` |
+
+Automated tests **simulate** Gemini with a dummy key. Real AI generation must be checked by hand. Details: [`tests/README.md`](tests/README.md).
 
 ## Credits
 
