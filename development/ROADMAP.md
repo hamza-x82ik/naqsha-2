@@ -4,7 +4,7 @@ Updated 17 December 2026, after the product owner's manual test of Phase 1. This
 
 | Phase | Goal | Status |
 |---|---|---|
-| 1 | Safe engineering foundation | Built. Waiting for final acceptance |
+| 1 | Safe engineering foundation | Accepted for now. AI edit quality is an open issue |
 | 2 | Document model, history, saving | Not started |
 | 3 | Manual editor | Not started |
 | 4 | Secure AI service | Not started |
@@ -60,6 +60,7 @@ Phase 5, Copilot:
 - [ ] "Do not block the entrance" moves or removes only the objects in the way.
 - [ ] "Make the porch slightly bigger and the lounge smaller" lists every other room that has to move, and why, before anything changes.
 - [ ] When a request cannot be done, the Copilot says so instead of changing something else.
+- [ ] The edits that gave poor layouts in Phase 1 are repeated with the real AI, and the product owner accepts the results: add a bedroom with its own bathroom, move the store to the back, make the kitchen bigger.
 
 ### Decisions needed at the start of Phase 2
 
@@ -68,6 +69,7 @@ Phase 5, Copilot:
 
 ## Other follow-ups from testing
 
+- **AI edit quality.** The product owner will check it again in Phase 4 and Phase 5. If it is still poor, the approach to AI editing must change. Compare the "low" and "medium" thinking settings before then.
 - **More than one door per room.** The product owner's guest room (baithaq) needs one door from outside and one into the house. Today each room has exactly one door. Phase 2 stores doors as separate objects, so a room must be able to have several, and the AI request format must allow it.
 - **Lawn furniture**, such as a table and chairs, as new object kinds. Phase 3.
 - **Motorcycle and bicycle parking** for porches too small for a car. Phase 3.

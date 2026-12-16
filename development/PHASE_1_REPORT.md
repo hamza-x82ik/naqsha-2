@@ -2,7 +2,7 @@
 
 Date: 16 December 2026. Branch: `phase-1-foundation`. Baseline: commit `7f080dd`.
 
-**Status: engineering work complete, final acceptance pending.** Phase 1 is accepted only after the product owner has tested live Gemini generation and finished the manual checklist. The work is committed to the local `phase-1-foundation` branch only. Nothing has been pushed, merged or deployed.
+**Status: accepted for now, with AI edit quality as an open issue (section 14).** The work is committed to the local `phase-1-foundation` branch only. Nothing has been pushed, merged or deployed.
 
 **Update, 17 December 2026:** you completed a real AI generation, edit, review and revert. The fixes made after that test are called **Phase 1.5** and are described in section 13. Sections 1 to 12 describe the earlier commit `56ac76c`. **Section 14 lists the issues that are still open.**
 
@@ -352,6 +352,14 @@ This list is current for the Phase 1.5 commit.
 - In the sample there is about 1.7 ft between the car and the wall beside the front door.
 - Porches less than about 13.3 ft deep never show a car. A notice explains this.
 
+### AI edit quality
+
+After the Phase 1.5 commit `196c44d`, you tested again with the real AI. New homes are generated, but **AI edits do not give good layouts, even when the request is split into small steps.**
+
+- **Known cause:** every edit asks the AI to redraw the whole house, and nothing in the app protects the other rooms.
+- **Possible cause, not tested:** the "low" thinking setting added in Phase 1.5 makes answers faster, but may make plans worse. Comparing "low" and "medium" on the same edit would show this.
+- **Planned:** permanent IDs (Phase 2), exact edits by the app itself (Phase 3) and targeted proposals (Phase 5). Phase 4 moves the AI to a secure server and will not improve layouts by itself.
+
 ### Acceptance
 
-Phase 1 is still waiting for your final acceptance: the live tests above, the checklist in section 10, and your decision about the car position in `square-plot`.
+On 17 December 2026 you said that the rest is fine for now, and that AI edits will be checked again in Phases 4 and 5. Phase 1 is therefore recorded as **accepted for now, with AI edit quality as an open issue**. Phone, iPhone and Vercel tests are still open. Phase 2 has not been approved.
