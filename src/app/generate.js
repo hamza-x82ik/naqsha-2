@@ -40,7 +40,7 @@ export async function generateLayout() {
 
   const req = beginRequest('Creating your home layout…', 'generate');
   if (!req) return;
-  showMessage(dom.formMessage, 'Your plot size and requirements were sent to Google Gemini. Complex layouts can take up to 2 minutes.', 'info');
+  showMessage(dom.formMessage, 'Your plot size and requirements were sent to Google Gemini. Complex layouts can take up to 5 minutes.', 'info');
   try {
     const { data, model } = await requestLayout(buildGeneratePrompt(plot, requirements), req.signal);
     if (!isCurrent(req.id)) return; // cancelled while waiting

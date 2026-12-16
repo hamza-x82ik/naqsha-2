@@ -16,6 +16,8 @@ export interface JsonRequest {
   prompt: string;
   schema: JsonSchema;
   signal?: AbortSignal;
+  /** Called with a short text for the user, for example while a busy service is tried again. */
+  onProgress?: (text: string) => void;
 }
 
 export interface JsonReply {

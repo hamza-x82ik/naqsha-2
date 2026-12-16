@@ -5,6 +5,7 @@
 
 import type { DoorSegment, FurnitureItem, Layout, Point, Rect, Room, RoomType, Wall } from '../model/types';
 import { EPS, WALL_THICKNESS, OPEN_TYPES } from '../config';
+import { hasClearPath } from '../geometry/clear-path';
 import { doorSegment, gateRange } from '../geometry/openings';
 
 type PlacedItem = FurnitureItem;
@@ -66,7 +67,7 @@ function makeRoomContext(room: Room, index: number, doorSegs: DoorSegment[], gat
       else if (Math.abs(seg.line - x1) < EPS) { zones.push({ x0: x1 - depth, x1, y0: ya, y1: yb }); doorSides.add('E'); }
     }
   });
-  // Keep the path from the front gate clear (the car porch is a driveway, so it is exempt).
+  // Keep the path from the front gate clear (furnishCarPorch has its own rule for a parked car).
   if (room.type !== 'carporch' && y0 <= EPS && gate.end > x0 && gate.start < x1) {
     zones.push({ x0: gate.start - 0.5, x1: gate.end + 0.5, y0: 0, y1: 3.5 });
     doorSides.add('N');
@@ -285,24 +286,72 @@ function furnishStore(ctx: RoomContext): void {
   }
 }
 
-// A compact car, parked along the porch's longer direction, leaving a 3 ft walkway beside it.
-function furnishCarPorch(ctx: RoomContext): void {
-  const carW = 5.6, carL = 12.5;
-  const b = ctx.box;
-  const alongY = ctx.il >= ctx.iw;
-  const across = alongY ? ctx.iw : ctx.il;
-  const lengthwise = alongY ? ctx.il : ctx.iw;
-  if (across < carW + 3 || lengthwise < carL) return; // does not fit with a walkway: no car
+const CAR = { width: 5.6, length: 12.5 };
+const WALKWAY_FT = 3; // clear width kept free for people beside a parked car
+
+interface PorchPaths { from: Rect; exits: Rect[] }
+
+/**
+ * The ways people must be able to walk across a porch: from the gate to every house door
+ * on its edges, and to a neighbouring lawn that leads to a house door but has no gate.
+ * Rectangles hold the allowed positions of the walkway's centre. Returns null if the
+ * gate does not open into this porch.
+ */
+function porchPaths(porch: Room, layout: Layout): PorchPaths | null {
+  const h = WALKWAY_FT / 2;
+  const x0 = porch.x_ft, y0 = porch.y_ft, x1 = x0 + porch.width_ft, y1 = y0 + porch.length_ft;
+  const gate = gateRange(layout);
+  const gateIn = (r: Room): number => Math.min(gate.end, r.x_ft + r.width_ft) - Math.max(gate.start, r.x_ft);
+  if (y0 > EPS || gateIn(porch) < WALKWAY_FT) return null;
+  const from = { x0: Math.max(gate.start, x0) + h, x1: Math.min(gate.end, x1) - h, y0: y0 + h, y1: y0 + h };
+
+  // Centre positions within `reach` of the edge on `side`, between a and b along that edge.
+  const atEdge = (side: Wall, a: number, b: number, reach: number): Rect => ({
+    N: { x0: a, x1: b, y0, y1: y0 + reach }, S: { x0: a, x1: b, y0: y1 - reach, y1 },
+    W: { x0, x1: x0 + reach, y0: a, y1: b }, E: { x0: x1 - reach, x1, y0: a, y1: b }
+  })[side];
+  const houseDoors = layout.rooms.filter((r) => !OPEN_TYPES.has(r.type)).map(doorSegment).filter((seg) => seg !== null);
+  const doorsOn = (r: Room): { side: Wall; seg: DoorSegment }[] => {
+    const rx = r.x_ft + r.width_ft, ry = r.y_ft + r.length_ft;
+    return houseDoors.flatMap((seg) => {
+      const [lo, hi] = seg.orientation === 'h' ? [r.x_ft, rx] : [r.y_ft, ry];
+      if (Math.min(seg.end, hi) - Math.max(seg.start, lo) <= EPS) return [];
+      const edges: [Wall, number][] = seg.orientation === 'h' ? [['N', r.y_ft], ['S', ry]] : [['W', r.x_ft], ['E', rx]];
+      return edges.filter(([, line]) => Math.abs(line - seg.line) < EPS).map(([side]) => ({ side, seg }));
+    });
+  };
+  // A door's own 2 ft landing is already kept free, so the walkway only has to reach it.
+  const exits = doorsOn(porch).map(({ side, seg }) => atEdge(side, seg.start, seg.end, h + 2));
+
+  layout.rooms.forEach((r) => {
+    if (r === porch || !OPEN_TYPES.has(r.type) || (r.y_ft <= EPS && gateIn(r) >= WALKWAY_FT) || !doorsOn(r).length) return;
+    const ya = Math.max(y0, r.y_ft) + h, yb = Math.min(y1, r.y_ft + r.length_ft) - h;
+    const xa = Math.max(x0, r.x_ft) + h, xb = Math.min(x1, r.x_ft + r.width_ft) - h;
+    if (ya <= yb && Math.abs(r.x_ft - x1) < EPS) exits.push(atEdge('E', ya, yb, h));
+    else if (ya <= yb && Math.abs(r.x_ft + r.width_ft - x0) < EPS) exits.push(atEdge('W', ya, yb, h));
+    else if (xa <= xb && Math.abs(r.y_ft - y1) < EPS) exits.push(atEdge('S', xa, xb, h));
+  });
+  return { from, exits };
+}
+
+// A compact car facing the gate, with a 3 ft walkway from the gate to every way into the
+// house. A car across the gate could not be driven in, so that is never drawn. If no
+// position works, the porch stays empty and furnitureNotices() tells the user.
+function furnishCarPorch(ctx: RoomContext, layout: Layout): void {
+  if (ctx.iw < CAR.width + WALKWAY_FT || ctx.il < CAR.length) return;
+  const b = ctx.box, r = ctx.room;
+  const rectAt = ([cx, cy]: [number, number]): Rect => rectFor('N', cx, cy, CAR.width, CAR.length);
   const overlapWithZones = (rect: Rect): number => ctx.zones.reduce((sum, z) => sum + Math.max(0, Math.min(rect.x1, z.x1) - Math.max(rect.x0, z.x0)) * Math.max(0, Math.min(rect.y1, z.y1) - Math.max(rect.y0, z.y0) + 6), 0);
-  const options: [Wall, number, number][] = [];
-  if (alongY) {
-    for (const cy of [b.y0 + carL / 2, b.y1 - carL / 2]) for (const cx of [b.x0 + carW / 2 + 0.3, b.x1 - carW / 2 - 0.3]) options.push(['N', cx, cy]);
-  } else {
-    for (const cx of [b.x0 + carL / 2, b.x1 - carL / 2]) for (const cy of [b.y0 + carW / 2 + 0.3, b.y1 - carW / 2 - 0.3]) options.push(['W', cx, cy]);
-  }
+  const options = [b.y0 + CAR.length / 2, b.y1 - CAR.length / 2].flatMap((cy) =>
+    [b.x0 + CAR.width / 2 + 0.3, b.x1 - CAR.width / 2 - 0.3].map((cx): [number, number] => [cx, cy]));
   // Prefer the side that keeps the door / walkway area most open.
-  options.sort((p, q) => overlapWithZones(rectFor(p[0], p[1], p[2], carW, carL)) - overlapWithZones(rectFor(q[0], q[1], q[2], carW, carL)));
-  for (const [side, cx, cy] of options) if (placeAt(ctx, 'car', side, cx, cy, carW, carL)) return;
+  options.sort((p, q) => overlapWithZones(rectAt(p)) - overlapWithZones(rectAt(q)));
+  const area = { x0: r.x_ft, y0: r.y_ft, x1: r.x_ft + r.width_ft, y1: r.y_ft + r.length_ft };
+  const paths = porchPaths(r, layout);
+  for (const option of options) {
+    if (paths && !paths.exits.every((exit) => hasClearPath(area, rectAt(option), paths.from, exit, WALKWAY_FT))) continue;
+    if (placeAt(ctx, 'car', 'N', option[0], option[1], CAR.width, CAR.length)) return;
+  }
 }
 
 function furnishLawn(ctx: RoomContext, layout: Layout): void {
@@ -348,4 +397,12 @@ export function computeFurnitureLayout(layout: Layout, flagged: ReadonlySet<numb
     items.push(...ctx.items);
   });
   return items;
+}
+
+/** Tells the user about items that were left out on purpose. */
+export function furnitureNotices(layout: Layout, flagged: ReadonlySet<number>, items: readonly FurnitureItem[]): string[] {
+  return layout.rooms.flatMap((room, index) => {
+    if (room.type !== 'carporch' || flagged.has(index) || items.some((i) => i.kind === 'car' && i.room === index)) return [];
+    return [`No car is shown in “${room.name}”: a typical car (${CAR.width} × ${CAR.length} ft) does not fit facing the gate with a clear ${WALKWAY_FT} ft walkway to the entrance.`];
+  });
 }

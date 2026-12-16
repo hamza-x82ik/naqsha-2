@@ -1,9 +1,9 @@
 /* First-person walkthrough: pointer lock and simple collision. */
 
-import { EYE_HEIGHT, WALK_SPEED, PLAYER_RADIUS, ORBIT_FOV, WALK_FOV, OPEN_TYPES } from '../config';
+import { EYE_HEIGHT, WALK_SPEED, PLAYER_RADIUS, ORBIT_FOV, WALK_FOV } from '../config';
 import { clamp } from '../util';
 import { state } from '../state';
-import { doorSegment, gateRange } from '../geometry/openings';
+import { gateRange, mainEntrance } from '../geometry/openings';
 import { dom } from '../ui/dom';
 import { three, pointerLockSupported } from './runtime';
 import { worldZ } from './house';
@@ -38,14 +38,7 @@ function collides(x, z) {
 function computeWalkStart() {
   const layout = state.layout;
   const gate = gateRange(layout);
-  let entry = null;
-  layout.rooms.forEach((r) => {
-    if (OPEN_TYPES.has(r.type)) return;
-    const seg = doorSegment(r);
-    if (!seg) return;
-    const mid = { x: seg.hinge.x + seg.along.x * seg.width / 2, y: seg.hinge.y + seg.along.y * seg.width / 2 };
-    if (!entry || mid.y < entry.y) entry = mid; // the door nearest the street
-  });
+  const entry = mainEntrance(layout);
   const look = entry || { x: layout.plot.width_ft / 2, y: layout.plot.length_ft / 2 };
   const gx = (gate.start + gate.end) / 2;
   const candidates = [];

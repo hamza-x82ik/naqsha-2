@@ -74,9 +74,11 @@ export function cancelGeneration() {
 }
 
 export function showError(el, err) {
-  showMessage(el, hideSecret(err.message, state.apiKey), 'error');
+  // The technical details sit in the Generate card, so an edit error must point there.
+  const where = el === dom.editMessage ? ' See “Technical details” in the Generate card.' : '';
+  showMessage(el, hideSecret(err.message, state.apiKey) + where, 'error');
   if (err.diag || err.kind) {
-    dom.diagText.textContent = hideSecret(`Type: ${err.kind || 'error'}\n${err.diag || err.message}`, state.apiKey);
+    dom.diagText.textContent = hideSecret(`Time: ${new Date().toISOString()}\nAction: ${state.busyKind}\nType: ${err.kind || 'error'}\n${err.diag || err.message}`, state.apiKey);
     dom.diagBox.hidden = false;
   }
 }

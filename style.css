@@ -344,6 +344,7 @@ kbd {
 
 .view-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
 .illustrative { font-style: italic; }
+.furniture-notice { margin-top: 8px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: #6e4306; font-size: 0.85rem; overflow-wrap: anywhere; }
 
 /* ---------- Information ---------- */
 .info { display: flex; flex-direction: column; gap: 10px; }

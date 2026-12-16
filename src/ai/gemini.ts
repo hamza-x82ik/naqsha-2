@@ -13,10 +13,12 @@ import type { AiProvider, JsonReply, JsonRequest, JsonSchema } from './provider'
 const PRIMARY_MODEL = 'gemini-flash-latest';
 const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-// Gemini can take ~50 s for a full layout, so allow up to 2 minutes per request.
-const API_TIMEOUT_MS = 120000;
+// Detailed requests took more than 2 minutes in the owner's live test, so allow 5 minutes per request.
+const API_TIMEOUT_MS = 300000;
 const LIST_MODELS_TIMEOUT_MS = 20000;
-const RETRY_DELAY_MS = 2500;
+// Google recommends several retries with growing waits for a busy server (HTTP 5xx). A reached
+// limit (429) is retried once only, because more requests could use up the quota.
+const RETRY_DELAYS_MS = { server: [2000, 4000, 8000], rate: [2500] };
 
 /** Live settings object (the app passes its own state). */
 export interface GeminiSettings {
@@ -54,7 +56,7 @@ async function fetchJson(url: string, options: RequestInit, timeoutMs: number, s
     if (err instanceof AiError) throw err;
     if (err instanceof Error && err.name === 'AbortError') {
       if (timedOut) {
-        throw new AiError('timeout', `The AI took too long to respond (over ${Math.round(timeoutMs / 1000)} seconds). Your previous design has been preserved. Try again or load the sample.`);
+        throw new AiError('timeout', `The AI took too long to respond (over ${timeoutMs >= 60000 ? `${Math.round(timeoutMs / 60000)} minutes` : `${Math.round(timeoutMs / 1000)} seconds`}). Your previous design has been preserved. Try again or load the sample.`);
       }
       throw new AiError('cancelled', CANCELLED);
     }
@@ -84,14 +86,15 @@ export function classifyHttpError(status: number, message: string, key: string):
     return new AiError('schema', 'Gemini did not accept the structured-output schema.', { diag });
   }
   if (status === 429) return new AiError('rate', 'Gemini rate limit or quota reached. Wait a minute and try again, or load the sample.', { retryable: true, diag });
-  if (status >= 500) return new AiError('server', 'Gemini is having a temporary problem. Please try again shortly.', { retryable: true, diag });
+  if (status >= 500) return new AiError('server', `Google’s Gemini service had a temporary problem (HTTP ${status}). Please try again in a few minutes.`, { retryable: true, diag });
   return new AiError('api', 'Gemini returned an error. See technical details below.', { diag });
 }
 
-/** Low thinking keeps answers fast. Only sent to model families documented to accept it;
-    aliases such as gemini-flash-latest keep Google's default. */
+/** Low thinking keeps answers fast. Every current Flash model (Gemini 3 and newer) accepts it,
+    so it is also sent for the "latest" aliases, whose default level is slower. If a model ever
+    refuses it, the request is repeated without it. */
 export function thinkingConfigFor(model: string): { thinkingLevel: 'low' } | null {
-  return /^gemini-[3-9]\b.*flash/.test(model) ? { thinkingLevel: 'low' } : null;
+  return /^gemini-([3-9]\b.*flash|flash(-lite)?-latest$)/.test(model) ? { thinkingLevel: 'low' } : null;
 }
 
 /** Gemini's responseSchema uses upper-case type names. */
@@ -160,12 +163,13 @@ export function createGeminiProvider(settings: GeminiSettings): AiProvider {
     fetchJson(`${API_BASE}/models?pageSize=${pageSize}`, { headers: { 'x-goog-api-key': key } }, LIST_MODELS_TIMEOUT_MS, signal);
 
   // One model, with limited retries for temporary errors only.
-  async function requestModel(model: string, request: JsonRequest): Promise<unknown> {
+  async function requestModel(model: string, request: JsonRequest, attempts: string[]): Promise<unknown> {
     const url = `${API_BASE}/models/${encodeURIComponent(model)}:generateContent`;
     let useSchema = true;
     let thinking = thinkingConfigFor(model);
-    let retried = false;
-    for (let attempt = 0; attempt < 5; attempt++) {
+    const started = performance.now();
+    let retries = 0;
+    for (let attempt = 0; attempt < 8; attempt++) {
       if (request.signal?.aborted) throw new AiError('cancelled', CANCELLED);
       const r = await fetchJson(url, {
         method: 'POST',
@@ -175,9 +179,15 @@ export function createGeminiProvider(settings: GeminiSettings): AiProvider {
       if (r.ok) return extractJson(r.data);
       const err = classifyHttpError(r.status, r.errorMessage, settings.apiKey);
       err.diag = `${model} · ${err.diag}`;
+      attempts.push(err.diag);
       if (err.kind === 'thinking' && thinking) { thinking = null; continue; }   // retry without thinking setting
       if (err.kind === 'schema' && useSchema) { useSchema = false; continue; }  // retry without schema
-      if (err.retryable && !retried) { retried = true; await sleep(RETRY_DELAY_MS); continue; } // one retry
+      const waits = err.kind === 'server' ? RETRY_DELAYS_MS.server : RETRY_DELAYS_MS.rate;
+      if (err.retryable && retries < waits.length && performance.now() - started < API_TIMEOUT_MS) {
+        request.onProgress?.(`${err.kind === 'server' ? 'Gemini had a temporary problem' : 'Gemini limit reached'} (HTTP ${r.status}). Trying again, ${retries + 2} of ${waits.length + 1}…`);
+        await sleep(waits[retries++] + Math.random() * 500); // the random part spreads out retries, as Google advises
+        continue;
+      }
       throw err; // auth / permission / model errors are never retried here
     }
     throw new AiError('api', 'Gemini request failed after retries.');
@@ -202,20 +212,31 @@ export function createGeminiProvider(settings: GeminiSettings): AiProvider {
     defaultModels: [PRIMARY_MODEL, FALLBACK_MODEL],
 
     async requestJson(request: JsonRequest): Promise<JsonReply> {
+      const attempts: string[] = [];
+      let busy = 0; // models that answered only with temporary server errors
       const answer = async (model: string): Promise<JsonReply> => {
-        const data = await requestModel(model, request);
-        settings.workingModel = model;
+        const data = await requestModel(model, request, attempts);
+        if (!busy) settings.workingModel = model; // a busy main model is tried first again next time
         return { data, model };
       };
       const candidates = [...new Set([settings.preferredModel, settings.workingModel, PRIMARY_MODEL, FALLBACK_MODEL].filter(Boolean))];
       let lastError: unknown = null;
+      let serverError: AiError | null = null;
       for (const model of candidates) {
+        if (busy) request.onProgress?.(`The problem continues. Trying the backup model ${model}…`);
         try {
           return await answer(model);
         } catch (err) {
           lastError = err;
-          if (!(err instanceof AiError && err.kind === 'model')) throw err;
+          if (!(err instanceof AiError) || (err.kind !== 'model' && err.kind !== 'server')) {
+            if (err instanceof AiError && busy) err.diag = [...new Set([...attempts, err.diag])].filter(Boolean).join('\n');
+            throw err;
+          }
+          if (err.kind === 'server') { busy++; serverError = err; }
         }
+      }
+      if (serverError) {
+        throw new AiError('server', `${serverError.message} Naqsha tried ${attempts.length} times. Your design has not changed.`, { diag: attempts.join('\n') });
       }
       const discovered = await discoverFlashModel(candidates, request.signal);
       if (discovered) return answer(discovered);

@@ -80,6 +80,7 @@ export const dom = {
   visitRoomBtn: $<HTMLButtonElement>('visitRoomBtn'),
   closeRoomInfoBtn: $<HTMLButtonElement>('closeRoomInfoBtn'),
   viewHint: $('viewHint'),
+  furnitureNotice: $('furnitureNotice'),
   statRooms: $('statRooms'),
   statPlot: $('statPlot'),
   statCovered: $('statCovered'),

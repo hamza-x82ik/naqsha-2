@@ -3,11 +3,11 @@
 import { state } from '../state';
 import { SAMPLE_LAYOUT } from '../model/sample-layout';
 import { validateLayout } from '../rules/validate-layout';
-import { computeFurnitureLayout } from '../furniture/placement';
+import { computeFurnitureLayout, furnitureNotices } from '../furniture/placement';
 import { dom, showMessage } from '../ui/dom';
 import { setStatus } from '../ui/status';
 import { setPlotInputs } from '../ui/plot-form';
-import { renderStats, renderRoomSchedule, renderValidation, renderSourceInfo, updateCost } from '../ui/results';
+import { renderStats, renderRoomSchedule, renderValidation, renderSourceInfo, renderFurnitureNotice, updateCost } from '../ui/results';
 import { drawPlan } from '../render2d/floor-plan';
 import { three } from '../render3d/runtime';
 import { buildHouseModel } from '../render3d/house';
@@ -29,6 +29,7 @@ export function applyLayout(validation, source, model = '') {
   renderRoomSchedule();
   renderValidation();
   renderSourceInfo();
+  renderFurnitureNotice(furnitureNotices(state.layout, validation.flagged, getFurniture()));
   updateCost();
   dom.undoBtn.disabled = state.busy || !state.previous;
   if (three.ready && state.activeTab === '3d') buildHouseModel();

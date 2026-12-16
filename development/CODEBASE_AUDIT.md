@@ -439,6 +439,8 @@ The document model and commands come first because every other feature depends o
 
 ## 15. Phased plan and acceptance criteria
 
+> The current plan, with requirements added after this audit, is in [ROADMAP.md](ROADMAP.md).
+
 Complexity is relative: **S** small, **M** medium, **L** large, **XL** very large. No calendar dates are given, because they depend on team size and decisions still open.
 
 ### Phase 1: Safe foundation (M, high confidence)

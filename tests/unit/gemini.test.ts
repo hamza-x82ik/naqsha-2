@@ -30,7 +30,7 @@ describe('Gemini adapter (simulated)', () => {
     expect(headers['x-goog-api-key']).toBe(KEY);
     expect(url + JSON.stringify(body)).not.toContain(KEY);
     expect(body.generationConfig).not.toHaveProperty('temperature');
-    expect(body.generationConfig).not.toHaveProperty('thinkingConfig');
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' }); // the default is slower
     expect(body.generationConfig.responseSchema.type).toBe('OBJECT');
     expect(body.generationConfig.responseSchema.properties.rooms.items.properties.x_ft).toEqual({ type: 'NUMBER' });
   });
@@ -46,6 +46,7 @@ describe('Gemini adapter (simulated)', () => {
   it('never sends the old thinkingBudget setting', () => {
     expect(thinkingConfigFor('gemini-2.5-flash')).toBeNull();
     expect(thinkingConfigFor('gemini-3.8-flash')).toEqual({ thinkingLevel: 'low' });
+    expect(thinkingConfigFor('gemini-flash-latest')).toEqual({ thinkingLevel: 'low' });
   });
 
   it('retries once without a setting the model refuses', async () => {
@@ -55,11 +56,48 @@ describe('Gemini adapter (simulated)', () => {
     expect(calls[2].body.generationConfig).not.toHaveProperty('responseSchema');
   });
 
-  it('retries a busy server once, but never a refused key', async () => {
-    simulate(failure(503, 'overloaded'), failure(503, 'overloaded'));
-    const busy = failureOf(provider().requestJson(request));
-    await vi.advanceTimersByTimeAsync(3000);
-    expect((await busy).kind).toBe('server');
+  const busy = (count: number): Response[] => Array.from({ length: count }, () => failure(503, 'The model is overloaded.'));
+  const modelsCalled = (): string[] => calls.map((c) => c.url.match(/models\/([^:]+):/)![1]);
+
+  it('keeps trying a busy server with growing waits, and says so', async () => {
+    simulate(...busy(3), answer({ ok: 1 }));
+    const progress: string[] = [];
+    const reply = provider().requestJson({ ...request, onProgress: (text) => progress.push(text) });
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await reply).toEqual({ data: { ok: 1 }, model: 'gemini-flash-latest' });
+    expect(calls).toHaveLength(4);
+    expect(progress[0]).toContain('HTTP 503');
+    expect(progress[2]).toContain('4 of 4');
+  });
+
+  it('uses the backup model when the main one stays busy, but returns to the main one next time', async () => {
+    simulate(...busy(4), answer({ ok: 1 }), answer({ ok: 2 }));
+    const gemini = provider();
+    const first = gemini.requestJson(request);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect((await first).model).toBe('gemini-3.5-flash-lite');
+    expect((await gemini.requestJson(request)).model).toBe('gemini-flash-latest');
+  });
+
+  it('gives up after every model stayed busy, with all attempts in the details', async () => {
+    simulate(...busy(20));
+    const failed = failureOf(provider().requestJson(request));
+    await vi.advanceTimersByTimeAsync(60_000);
+    const err = await failed;
+    expect(err.kind).toBe('server');
+    expect(err.message).toContain('HTTP 503');
+    expect(err.message).toContain('8 times');
+    expect(modelsCalled()).toEqual([...Array(4).fill('gemini-flash-latest'), ...Array(4).fill('gemini-3.5-flash-lite')]);
+    expect(err.diag.split('\n')).toHaveLength(8);
+  });
+
+  it('retries a reached limit only once, and never a refused key', async () => {
+    simulate(failure(429, 'quota'), failure(429, 'quota'), answer({}));
+    const limited = failureOf(provider().requestJson(request));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect((await limited).kind).toBe('rate');
     expect(calls).toHaveLength(2);
 
     calls = [];
@@ -84,6 +122,19 @@ describe('Gemini adapter (simulated)', () => {
     vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
     expect((await failureOf(provider().requestJson(request))).kind).toBe('network');
     expect(classifyHttpError(429, 'quota', KEY).kind).toBe('rate');
+  });
+
+  it('waits 5 minutes for a slow answer, then explains the timeout', async () => {
+    vi.stubGlobal('fetch', (_url: string, { signal }: RequestInit) => new Promise((_resolve, reject) => {
+      signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    }));
+    let failed: AiError | null = null;
+    const request5 = failureOf(provider().requestJson(request)).then((err) => { failed = err; });
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(failed).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await request5;
+    expect(failed).toMatchObject({ kind: 'timeout', message: expect.stringContaining('over 5 minutes') });
   });
 
   it('lists only text Flash models', () => {

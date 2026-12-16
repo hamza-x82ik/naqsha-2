@@ -96,7 +96,7 @@
             <span class="spinner" aria-hidden="true"></span>
             <span id="genTimer" role="status" aria-live="polite">Creating your home layout… 0s</span>
           </div>
-          <p class="hint">Complex layouts can take up to 2 minutes.</p>
+          <p class="hint">Complex layouts can take up to 5 minutes.</p>
           <button id="cancelBtn" class="btn btn-small btn-ghost" type="button">Cancel generation</button>
         </div>
         <div class="btn-row">
@@ -127,7 +127,7 @@
         </div>
         <button id="undoBtn" class="btn btn-ghost btn-small" type="button" disabled>↶ Undo last edit</button>
         <p id="editMessage" class="form-message" role="alert" aria-live="polite"></p>
-        <p class="hint">Sends the current layout + your request to Gemini; the new layout is validated before it replaces the old one.</p>
+        <p class="hint">Sends the current layout + your request to Gemini; you review every change before it is applied. AI edits can change rooms, sizes and doors. Furniture and vehicles are placed by Naqsha and cannot be edited yet.</p>
       </details>
 
       <details class="card side-panel">
@@ -271,6 +271,7 @@
       </div>
       <p class="view-foot"><span id="viewHint">Street (front) is at the bottom. Click a room for details; numbers match the room schedule.</span>
         <span class="illustrative">Furniture and finishes are illustrative and can differ from actual construction.</span></p>
+      <p id="furnitureNotice" class="furniture-notice" role="status" hidden></p>
     </section>
 
     <!-- ================= INFORMATION ================= -->

@@ -1,6 +1,6 @@
 /* Door openings and the front gate, in plot coordinates. */
 
-import type { DoorSegment, Layout, Room, Wall } from '../model/types';
+import type { DoorSegment, Layout, Point, Room, Wall } from '../model/types';
 import { EPS, NOMINAL_DOOR_WIDTH, OPEN_TYPES } from '../config';
 import { clamp } from '../util';
 import { mergeIntervals } from './intervals';
@@ -57,6 +57,24 @@ export function gateRange(layout: Layout): { start: number; end: number } {
     return clamped(middle - half, middle + half);
   }
   return centre;
+}
+
+/**
+ * Middle of the main entrance: the house door nearest the street, then nearest the gate, that
+ * opens onto a porch, a lawn or the street. Doors between two rooms do not count.
+ */
+export function mainEntrance(layout: Layout): Point | null {
+  const gate = gateRange(layout);
+  const fromGate = (p: Point): number => Math.abs(p.x - (gate.start + gate.end) / 2);
+  const doors = layout.rooms.flatMap((r): Point[] => {
+    const seg = OPEN_TYPES.has(r.type) ? null : doorSegment(r);
+    if (!seg) return [];
+    const middle = { x: seg.hinge.x + seg.along.x * seg.width / 2, y: seg.hinge.y + seg.along.y * seg.width / 2 };
+    const x = middle.x - seg.inward.x / 2, y = middle.y - seg.inward.y / 2; // half a foot outside the door
+    const outside = y < 0 || layout.rooms.some((o) => OPEN_TYPES.has(o.type) && x > o.x_ft && x < o.x_ft + o.width_ft && y > o.y_ft && y < o.y_ft + o.length_ft);
+    return outside ? [middle] : [];
+  });
+  return doors.sort((a, b) => (Math.abs(a.y - b.y) > EPS ? a.y - b.y : fromGate(a) - fromGate(b)))[0] ?? null;
 }
 
 /** All gaps in the front boundary wall, left to right: the gate and every street-facing door. */

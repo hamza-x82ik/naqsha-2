@@ -3,10 +3,11 @@
 import { ai } from '../ai';
 import { SYSTEM_PROMPT, LAYOUT_SCHEMA, buildRepairPrompt } from '../ai/prompts';
 import { validateLayout } from '../rules/validate-layout';
+import { setGenerationLabel } from './requests';
 
 /** Resolves to { data, model }. */
 export function requestLayout(prompt, signal) {
-  return ai.requestJson({ system: SYSTEM_PROMPT, prompt, schema: LAYOUT_SCHEMA, signal });
+  return ai.requestJson({ system: SYSTEM_PROMPT, prompt, schema: LAYOUT_SCHEMA, signal, onProgress: setGenerationLabel });
 }
 
 /**

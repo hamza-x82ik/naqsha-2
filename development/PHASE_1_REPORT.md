@@ -4,7 +4,7 @@ Date: 16 December 2026. Branch: `phase-1-foundation`. Baseline: commit `7f080dd`
 
 **Status: engineering work complete, final acceptance pending.** Phase 1 is accepted only after the product owner has tested live Gemini generation and finished the manual checklist. The work is committed to the local `phase-1-foundation` branch only. Nothing has been pushed, merged or deployed.
 
-**Still needed from you:** one real AI generation and one real AI edit with your own key (section 10). Every AI test so far was simulated.
+**Update, 17 December 2026:** you completed a real AI generation, edit, review and revert. The fixes made after that test are called **Phase 1.5** and are described in section 13. Sections 1 to 12 describe the earlier commit `56ac76c`. **Section 14 lists the issues that are still open.**
 
 ## 1. Completed work
 
@@ -223,3 +223,135 @@ Phase 1: modular code, tests and safer AI edits
 - Serve Three.js with the app and add a Content-Security-Policy
 - Add AGENTS.md, CLAUDE.md and the Phase 1 report
 ```
+
+## 13. Phase 1.5: manual testing findings and fixes, 17 December 2026
+
+### What worked with the real AI
+
+You generated a real layout, requested an edit, reviewed the changes, applied them and reverted. This confirms live generation and the review step. A second live generation, from a more detailed description, was answered by `gemini-flash-latest` in 147 seconds.
+
+### Findings
+
+| # | Finding | Result |
+|---|---|---|
+| 1 | The car blocked the entrance | **Reproduced and fixed** |
+| 2 | Telling Gemini not to block the entrance did not help | **Explained.** Gemini never places the car |
+| 3 | A small porch and lounge change altered other rooms | **Explained, not fixed.** Needs Phase 2 and the Copilot |
+| 4 | A Gemini availability error | **Cause of the first error not established.** A second one was a server error at Google; the app now handles these better |
+
+### 1. The car and the entrance
+
+**Cause.** The placement rules kept the area in front of doors clear, but the car porch was deliberately exempt from the rule that keeps the gate clear. When a porch was wider than deep, the car was parked sideways behind the gate. In a test of 624 porches, 15 were completely closed off, for example 15 × 10 ft. In others a visitor had to squeeze through about 2 ft.
+
+**Fix.**
+
+- A car always faces the gate.
+- A clear 3 ft walkway must lead from the gate to every house door on the porch, and to a lawn that leads to a house door. The gate posts are included.
+- If no position works, the car is left out and a notice under the plan explains why. It is shown for the 2D and 3D views.
+
+**A second cause was found while testing the fix.** The walkthrough could face a door that opens only inside the house, so walking forward led into a wall. It now faces the nearest door that can be reached from outside.
+
+**Limits.** Your exact layout was not saved, so I reproduced the fault with test homes. Please try your own home again. In the sample, the car stays where it was, with about 1.7 ft between its end and the wall beside the front door. The visitor can walk in, but it is a narrow spot.
+
+### 2. Instructions to Gemini about the car
+
+Gemini receives only room names, types, sizes and doors. Furniture and vehicles are added by Naqsha afterwards, so no instruction about the car can have an effect. The edit panel now says so.
+
+### 3. Unwanted changes
+
+Each edit asks Gemini to return the **whole** house. The request says "keep unaffected rooms in place where possible", but nothing enforces it. Rooms also share walls and fill the plot, so a bigger porch forces some neighbours to move. From the description alone I cannot tell which of your changes were necessary.
+
+The review step lists all changes, and you can refuse them, but only all together. Changing one thing safely needs permanent IDs (Phase 2) and the Copilot (Phase 5).
+
+### 4. The Gemini error
+
+| Evidence | What it shows |
+|---|---|
+| Error details from your session | Not available. The app shows them on the page but does not save them |
+| Google's AI Studio status page, checked 17 December, all traffic and free tier | No incident listed since 30 October |
+| Google Cloud incident list | No matching incident |
+| The app's code | The motorcycle request is sent exactly like any other edit, so the app does not treat it differently |
+
+The word "availability" fits several messages: server busy (HTTP 5xx), limit reached (429), or model not available for the key (404). **I cannot tell which one you had.** An empty status page does not rule out a short problem.
+
+If it happens again, open **Technical details** in the Generate card before doing anything else and send me the text. It never contains your key. It now also shows the time and the action, and edit errors point to it.
+
+### Second Gemini error, with evidence
+
+A later generation failed with "Gemini is having a temporary problem". The app shows that text only when Google's server answers with an HTTP 5xx error, and only after the retry has failed too. So this was a server-side error, not a refused key, a reached limit or a format problem. The exact code and Google's reason were not captured. Google's status page showed no incident.
+
+The app made this worse than necessary: it retried once after 2.5 seconds and never tried the backup model. Google recommends several retries with growing waits. Now the app:
+
+- tries up to 4 times, waiting about 2, 4 and 8 seconds, and shows this while it happens;
+- then tries the backup model `gemini-3.5-flash-lite` the same way. The model that answered is always shown, and the main model comes first again next time;
+- shows the HTTP code in the message, and every attempt under Technical details.
+
+This cannot help if Google's service stays unavailable for longer. It was tested with simulated errors only.
+
+### Time limit
+
+A detailed request then took more than 2 minutes and was stopped by the app's own limit. At your request, the limit is now 5 minutes per request. A later edit with five changes in one request passed even that limit.
+
+Google's documentation says that a higher thinking level makes answers slower. Current Flash models use "medium" by default, and the app did not set a level for `gemini-flash-latest`. It now asks for "low", as it already did for models chosen by name. This is a likely improvement, not a proven one: it needs a live test, and plans may be less carefully arranged. The geometry checks and the repair request still apply.
+
+### Review and revert
+
+Confirmed with simulated replies: unrequested changes are listed, and reverting restores exactly the same exported layout. If Gemini is busy during a later edit, both the current design and the revert stay available.
+
+### Tests after the fix
+
+| Check | Result |
+|---|---|
+| Unit tests | **66 of 66 passed** (15 new) |
+| Browser tests | **27 of 27 passed** (4 new, simulated AI) |
+| Visual comparison with the original | Passed |
+
+The first six car tests were run against the old placement, and five failed there. The sixth checks that the sample keeps its car. A seventh, walking straight in from the gate, was added after the fix.
+
+### Changed results
+
+- One of the eleven reference homes (`square-plot`, 16 × 14 ft porch) now parks its car facing the gate. The saved original results were not edited. The difference is listed by name in `tests/unit/reference.test.ts`.
+- Wide porches less than about 13.3 ft deep no longer show a car.
+
+**Decision for you:** please confirm that the new car position in `square-plot` is acceptable.
+
+## 14. Known remaining issues
+
+This list is current for the Phase 1.5 commit.
+
+### Waiting for a live test
+
+| Issue | What is needed |
+|---|---|
+| Gemini speed. One design took 147 seconds and one edit passed 5 minutes. The "low" thinking setting has not been tried live | Generate a home again and note the seconds |
+| Plan quality with "low" thinking is unknown | Compare the new plans with the earlier ones |
+| Retries and the backup model were tested with simulated errors only | Note what the app shows the next time Gemini is busy |
+| The first Gemini error was never identified, and the exact code of the second was not captured | Send the Technical details if it happens again |
+| The car fix was tested with similar homes, not with your exact layout | Use Walk Inside in a newly generated home |
+| iPhone Safari, a real Android phone and the Vercel build are untested | A preview deployment, which needs your approval |
+
+### Limits of the current design
+
+| Issue | Planned |
+|---|---|
+| An AI edit redraws the whole house. Unrelated rooms can change, and the changes can only be accepted or refused together | Phases 2 and 5 |
+| Designs are not saved. Reloading the page, generating again or loading the sample loses the current one | Phase 2 |
+| An exported JSON file cannot be opened again, and Undo goes back one step only | Phase 2 |
+| Each room has exactly one door, so a guest room cannot have an outside door and an inside door | Phase 2 |
+| Furniture, cars and plants cannot be edited one by one. There is no motorcycle and no lawn seating | Phases 2 and 3 |
+| Two rooms can have the same name | Phase 2 |
+| Two partly overlapping doors become one wide opening. Doors that belong to a porch or lawn are drawn incompletely | Phase 3 |
+| Every kitchen is drawn with walls, so an open kitchen is not possible | Not planned yet. Decide at the start of Phase 2 |
+| A separate store in a back yard is not supported, because there is no back yard or outdoor path | Not planned yet. Decide at the start of Phase 2 |
+| The API key is kept in the browser | Phase 4 |
+| VR is not properly supported | Not planned yet |
+| Google marks `responseSchema` as deprecated, but still accepts it | After the live tests |
+
+### Narrow spots that remain
+
+- In the sample there is about 1.7 ft between the car and the wall beside the front door.
+- Porches less than about 13.3 ft deep never show a car. A notice explains this.
+
+### Acceptance
+
+Phase 1 is still waiting for your final acceptance: the live tests above, the checklist in section 10, and your decision about the car position in `square-plot`.

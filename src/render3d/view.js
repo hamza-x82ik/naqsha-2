@@ -4,6 +4,7 @@ import { WALL_HEIGHT, LOW_WALL_HEIGHT, ORBIT_FOV, OPEN_TYPES, TYPE_LABELS } from
 import { round2, fmtArea } from '../util';
 import { state } from '../state';
 import { dom } from '../ui/dom';
+import { renderFurnitureNotice } from '../ui/results';
 import { drawPlan } from '../render2d/floor-plan';
 import { THREE, three, initialize3D, qualitySettings, resize3D } from './runtime';
 import { worldZ, buildHouseModel } from './house';
@@ -51,6 +52,7 @@ export function applyFloorMode() {
 export function toggleFurniture() {
   state.view.furniture = !state.view.furniture;
   applyFurnitureVisibility();
+  renderFurnitureNotice();
   drawPlan();
 }
 

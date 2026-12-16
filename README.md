@@ -45,7 +45,7 @@ Naqsha does **not** replace architects, engineers or building authorities. It he
 
 | Area | Change |
 |---|---|
-| Gemini reliability | Timeout raised to **120 s** (`API_TIMEOUT_MS`), live elapsed timer, **Cancel** button (AbortController), duplicate-request guard, stale/cancelled responses ignored, previous design always kept on failure, shorter prompt, optional model choice with automatic fallback, low/no "thinking" only where the model supports it |
+| Gemini reliability | Timeout of **5 minutes** per request (`API_TIMEOUT_MS`), live elapsed timer, **Cancel** button (AbortController), duplicate-request guard, stale/cancelled responses ignored, previous design always kept on failure, shorter prompt, several retries with growing waits when Gemini is busy, then a backup model, optional model choice with automatic fallback, low/no "thinking" only where the model supports it |
 | Furniture | Procedural, room-specific furniture generated **locally in JavaScript** (never by Gemini), placed with rules: inside the room, clear of walls and doorways, no overlaps; skipped when it does not fit |
 | 3D look | Procedural floor textures (wood, tiles, pavers, grass), ACES tone mapping, soft shadows, skirting, door frames and open door leaves, thresholds, gate pillars, sidewalk and street, camera fitted to the plot |
 | View modes | 2D Plan / 3D Home / Walk Inside; walls **Full / Dollhouse / Floor**; furniture and label toggles; three visual themes; quality presets; colour-coded floors; auto-rotate |
@@ -60,7 +60,7 @@ Naqsha does **not** replace architects, engineers or building authorities. It he
 |---|---|
 | Plot input | 5 marla / 10 marla / 1 kanal *example* presets, editable width & length, 10–150 ft validation, live plot area |
 | Requirements | Free text in English, Urdu script, Roman Urdu or mixed; automatic text direction; 1000-char limit; 4 example chips (no API call on click) |
-| AI generation | Google Gemini REST API (`generateContent`) with system instruction, JSON response schema, 120 s timeout, cancel, elapsed timer, model fallback, detailed but key-free error diagnostics |
+| AI generation | Google Gemini REST API (`generateContent`) with system instruction, JSON response schema, 5-minute timeout, cancel, elapsed timer, model fallback, detailed but key-free error diagnostics |
 | Validation | `validateLayout()` — plot preservation, types, numeric checks, trimming, door checks, overlap detection, size advisories, front-placement check, door-access & reachability check |
 | AI repair | At most one automatic repair request when Gemini returns overlapping rooms, for new designs and for edits; it is announced in the UI; original problems stay visible if it fails |
 | Sample mode | Hand-made 25 × 45 ft layout, labelled **“Sample layout — not AI-generated.”**, works with no key and no Gemini call |
@@ -184,10 +184,10 @@ Notes:
 
 ### Timeout, cancel and model choice
 
-- **Timeout location:** `src/ai/gemini.ts`: `const API_TIMEOUT_MS = 120000;` (2 minutes per request). Error messages compute the number of seconds from this constant.
+- **Timeout location:** `src/ai/gemini.ts`: `const API_TIMEOUT_MS = 300000;` (5 minutes per request). Error messages compute the time from this constant.
 - While generating, the sidebar shows a real elapsed timer (“Creating your home layout… 24s”) and a **Cancel generation** button. Cancelling aborts the request; a response that arrives late is ignored and never replaces your current design.
 - **Settings → Advanced: model choice** is optional. *Find Flash models* lists only Flash models your key can call (via ListModels). If the chosen model fails, Naqsha falls back to `gemini-flash-latest`, then `gemini-3.5-flash-lite`. The model actually used is always shown. Faster models are **not** guaranteed to be faster for every request.
-- Thinking is reduced only where the model family supports it (`thinkingLevel: "low"` for Gemini 3 and newer Flash models); if a model rejects that setting, the request is retried once without it.
+- Thinking is reduced only where the model family supports it (`thinkingLevel: "low"` for Gemini 3 and newer Flash models, including `gemini-flash-latest`); if a model rejects that setting, the request is retried once without it.
 
 ## Sample mode
 
@@ -237,7 +237,7 @@ Each item is a rectangle footprint in plot feet with a facing side. Placement ru
 | Kitchen | refrigerator, base-cabinet run with sink and stove, L-run on short walls, wall cabinets |
 | Bathroom | toilet, vanity with basin and mirror, glass shower (≥ 30 sq ft) |
 | Store | shelving units |
-| Car porch | compact car along the longer axis, only with ≥ 3 ft walkway |
+| Car porch | compact car facing the gate, only if a clear 3 ft walkway leads from the gate to the house doors; otherwise a notice explains why it is missing |
 | Lawn | tree (≥ 7 ft), shrubs along plot-boundary edges, stepping stones |
 | Corridor | kept clear |
 

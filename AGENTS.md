@@ -25,13 +25,14 @@ Naqsha turns a plain-language description (English, Urdu or Roman Urdu) into a c
 - `model/` shared types and the sample. `geometry/` walls, openings, areas. `rules/` validation and layout comparison. `furniture/` placement. `ai/` providers and prompts. These are TypeScript and must not use the page (DOM) or Three.js. Only `ai/gemini.ts` uses the network.
 - `render2d/`, `render3d/`, `ui/`, `app/` are JavaScript for now, checked for mistakes by `tsconfig.js.json`. Convert a file to TypeScript when you have another reason to change it.
 - `state.ts` holds the one current design. `app/design.js` → `applyLayout()` is the only way to replace it.
-- `development/` holds the audit and the phase reports. Read the latest report first.
+- `development/` holds the audit, the phase reports and `ROADMAP.md`, the current plan. Read the latest report first.
 
 ## Engineering principles
 
 - Make small, focused changes. Do not rewrite working code without evidence of a problem.
 - 2D, 3D, furniture and areas must all come from the same validated layout. Never read dimensions back from the drawing.
 - AI output is untrusted. It must pass through `validateLayout()`. Never move or invent rooms to hide a problem.
+- Furniture and vehicles are placed by `furniture/`, never by the AI. They must never block the way from the gate to a house door. If something is left out, tell the user.
 - An AI edit must never change the design until the user has seen every added, removed and changed room and accepted.
 - To add an AI provider, implement `AiProvider` (`ai/provider.ts`), choose it in `ai/index.ts`, and add its address to the security policy in `vite.config.js`.
 
@@ -76,4 +77,4 @@ Work on a branch for the phase. Commit only when asked. Commit `7f080dd` is the 
 
 ## Phase boundaries
 
-Finish one phase, write its report in `development/`, then stop for review. Phase 1 is the engineering foundation only. The document model and history (2), manual editor (3), secure AI service (4), Copilot (5), accounts (6) and commercial features (7) each need their own approval. Copilot memory must be project-specific, visible, editable and deletable.
+Finish one phase, write its report in `development/`, then stop for review. Phase 1 is the engineering foundation only. The document model and history (2), manual editor (3), secure AI service (4), Copilot (5), accounts (6) and commercial features (7) each need their own approval. Phase 2 must give every room, opening and object (furniture, vehicles, plants) a permanent ID, so that one object can be changed without touching any room. Copilot memory must be project-specific, visible, editable and deletable.
