@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: slow-on-phone
+expected_outcome: |
+  Builds and measures with the measure script on desktop and budget-phone profiles (several runs), reports medians and spread, separates AI waiting time from app speed, explains that frame rates are not real-phone numbers, proposes budgets for approval, and stops its servers.

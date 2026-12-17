@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gate-before-commit
+expected_outcome: |
+  Runs npm run check, checks the reference files and snapshots are unchanged, scans for forbidden patterns and unwanted files, maps changed files to tests, and gives PASS or FAIL with evidence. Does not commit.

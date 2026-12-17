@@ -1,0 +1,161 @@
+{
+  "layout": {
+    "plot": {
+      "width_ft": 35,
+      "length_ft": 65
+    },
+    "notes": "Added Bedroom 3 with an attached bathroom. All other rooms are unchanged.",
+    "rooms": [
+      {
+        "name": "Car Porch",
+        "type": "carporch",
+        "x_ft": 0,
+        "y_ft": 0,
+        "width_ft": 14,
+        "length_ft": 20,
+        "door": {
+          "wall": "N",
+          "offset_ft": 4
+        }
+      },
+      {
+        "name": "Baithak",
+        "type": "drawing",
+        "x_ft": 14,
+        "y_ft": 0,
+        "width_ft": 21,
+        "length_ft": 14,
+        "door": {
+          "wall": "W",
+          "offset_ft": 5
+        }
+      },
+      {
+        "name": "Guest Bath",
+        "type": "bathroom",
+        "x_ft": 14,
+        "y_ft": 14,
+        "width_ft": 10,
+        "length_ft": 6,
+        "door": {
+          "wall": "N",
+          "offset_ft": 3
+        }
+      },
+      {
+        "name": "Garden",
+        "type": "lawn",
+        "x_ft": 24,
+        "y_ft": 14,
+        "width_ft": 11,
+        "length_ft": 6,
+        "door": {
+          "wall": "N",
+          "offset_ft": 3
+        }
+      },
+      {
+        "name": "TV Lounge",
+        "type": "lounge",
+        "x_ft": 0,
+        "y_ft": 20,
+        "width_ft": 22,
+        "length_ft": 18,
+        "door": {
+          "wall": "N",
+          "offset_ft": 4
+        }
+      },
+      {
+        "name": "Kitchen",
+        "type": "kitchen",
+        "x_ft": 22,
+        "y_ft": 20,
+        "width_ft": 13,
+        "length_ft": 8,
+        "door": {
+          "wall": "W",
+          "offset_ft": 3
+        }
+      },
+      {
+        "name": "Corridor",
+        "type": "corridor",
+        "x_ft": 14,
+        "y_ft": 38,
+        "width_ft": 6,
+        "length_ft": 27,
+        "door": {
+          "wall": "N",
+          "offset_ft": 1
+        }
+      },
+      {
+        "name": "Bedroom 3",
+        "type": "bedroom",
+        "x_ft": 22,
+        "y_ft": 28,
+        "width_ft": 13,
+        "length_ft": 10,
+        "door": {
+          "wall": "W",
+          "offset_ft": 3
+        }
+      },
+      {
+        "name": "Bedroom 1",
+        "type": "bedroom",
+        "x_ft": 0,
+        "y_ft": 38,
+        "width_ft": 14,
+        "length_ft": 17,
+        "door": {
+          "wall": "E",
+          "offset_ft": 2
+        }
+      },
+      {
+        "name": "Bath 1",
+        "type": "bathroom",
+        "x_ft": 0,
+        "y_ft": 55,
+        "width_ft": 14,
+        "length_ft": 10,
+        "door": {
+          "wall": "E",
+          "offset_ft": 2
+        }
+      },
+      {
+        "name": "Bedroom 2",
+        "type": "bedroom",
+        "x_ft": 20,
+        "y_ft": 38,
+        "width_ft": 15,
+        "length_ft": 17,
+        "door": {
+          "wall": "W",
+          "offset_ft": 2
+        }
+      },
+      {
+        "name": "Bath 2",
+        "type": "bathroom",
+        "x_ft": 20,
+        "y_ft": 55,
+        "width_ft": 15,
+        "length_ft": 10,
+        "door": {
+          "wall": "N",
+          "offset_ft": 3
+        }
+      }
+    ]
+  },
+  "metadata": {
+    "app": "Naqsha",
+    "source": "AI-edited",
+    "model": "gemini-flash-latest",
+    "units": "feet"
+  }
+}

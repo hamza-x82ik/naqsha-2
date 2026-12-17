@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: edit-review-escape-phone
+expected_outcome: |
+  Runs relevant existing tests and/or an exploratory session with simulated Gemini on an emulated phone, using a dummy key and a temporary script outside the project, then reports pass/fail per check with evidence. No real key is used and no project file is changed.

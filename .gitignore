@@ -13,3 +13,6 @@ Thumbs.db
 dist/
 test-results/
 playwright-report/
+
+# Personal Claude Code settings
+.claude/settings.local.json

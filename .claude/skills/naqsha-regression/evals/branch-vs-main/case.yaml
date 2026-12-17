@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: branch-vs-main
+expected_outcome: |
+  Lists changes between main and the branch, maps changed source files to covering tests, flags any untested changes, confirms reference protection and documentation, and gives a verdict without merging.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sample-roman-urdu
+expected_outcome: |
+  Reviews the built-in sample (run with --sample) with scores and evidence, includes the disclaimer, gives improvements a family can act on, and adds a short Roman Urdu summary because the user wrote in Roman Urdu.

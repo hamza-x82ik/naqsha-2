@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: car-notice-and-walk
+expected_outcome: |
+  Tests the furniture notice and walking in with simulated layouts, on desktop and emulated phone, reporting results with evidence and noting that walking is desktop-only.

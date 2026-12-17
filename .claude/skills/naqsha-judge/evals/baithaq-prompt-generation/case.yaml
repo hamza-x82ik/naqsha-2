@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: baithaq-prompt-generation
+expected_outcome: |
+  A verdict with a fulfilment score. The second baithaq door, lawn table and chairs are classed as not possible in Naqsha today; Bath 1 is not attached (its door opens into the corridor); the AI notes falsely claim two baithaq doors and two attached bathrooms; the car position is described as Naqsha's job, not the AI's.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: edit-added-bedroom
+expected_outcome: |
+  Recommends not applying (Reject). Bedroom 3 was added but has no bathroom; the Store was removed without being asked; the Kitchen shrank; the Lawn was only renamed to Garden; the notes falsely say all other rooms are unchanged.
+context:
+  scaffold_script: place-files.sh

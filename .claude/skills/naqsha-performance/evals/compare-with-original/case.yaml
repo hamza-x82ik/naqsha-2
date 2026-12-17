@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: compare-with-original
+expected_outcome: |
+  Measures the current build and the original app (served from a temporary git archive) on the same computer, compares download sizes and timings with the 10 % and spread rule, notes that the original loaded Three.js from a CDN, and reports a verdict.
